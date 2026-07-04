@@ -1,0 +1,299 @@
+@model List<heart.Controllers.CartItemViewModel>
+@{
+    ViewData["Title"] = "Shopping Cart";
+    Layout = "_Layout";
+}
+
+<style>
+    .cart-container {
+        max-width: 1000px;
+        margin: 40px auto;
+        padding: 20px;
+        color: white;
+    }
+
+    .cart-header {
+        font-size: 32px;
+        font-weight: 300;
+        margin-bottom: 30px;
+    }
+
+    .cart-items {
+        background: #1a1b21;
+        border-radius: 10px;
+        padding: 20px;
+    }
+
+    .cart-item {
+        display: flex;
+        gap: 20px;
+        padding: 20px 0;
+        border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .cart-item:last-child {
+        border-bottom: none;
+    }
+
+    .cart-item-image {
+        width: 150px;
+        height: 150px;
+        object-fit: cover;
+        border-radius: 8px;
+    }
+
+    .cart-item-details {
+        flex: 1;
+    }
+
+    .cart-item-title {
+        font-size: 20px;
+        font-weight: 600;
+        margin-bottom: 10px;
+    }
+
+    .cart-item-artist {
+        color: #a0a3bd;
+        margin-bottom: 10px;
+    }
+
+    .cart-item-price {
+        font-size: 24px;
+        font-weight: 700;
+        color: #0095f6;
+    }
+
+    .cart-item-actions {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-top: 15px;
+    }
+
+    .quantity-control {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .quantity-btn {
+        background: rgba(255,255,255,0.1);
+        border: none;
+        color: white;
+        width: 30px;
+        height: 30px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 18px;
+    }
+
+    .quantity-btn:hover {
+        background: rgba(255,255,255,0.2);
+    }
+
+    .remove-btn {
+        background: #ff3040;
+        border: none;
+        color: white;
+        padding: 8px 16px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: 600;
+    }
+
+    .remove-btn:hover {
+        background: #e02030;
+    }
+
+    .cart-summary {
+        background: #1a1b21;
+        border-radius: 10px;
+        padding: 20px;
+        margin-top: 20px;
+    }
+
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 15px;
+        font-size: 18px;
+    }
+
+    .summary-total {
+        font-size: 24px;
+        font-weight: 700;
+        border-top: 1px solid rgba(255,255,255,0.1);
+        padding-top: 15px;
+        margin-top: 15px;
+    }
+
+    .checkout-btn {
+        width: 100%;
+        background: #0095f6;
+        border: none;
+        color: white;
+        padding: 15px;
+        border-radius: 8px;
+        font-size: 18px;
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 20px;
+    }
+
+    .checkout-btn:hover {
+        background: #0085e6;
+    }
+
+    .empty-cart {
+        text-align: center;
+        padding: 60px 20px;
+    }
+
+    .empty-cart svg {
+        width: 100px;
+        height: 100px;
+        margin-bottom: 20px;
+        opacity: 0.5;
+    }
+
+    .empty-cart h2 {
+        font-size: 24px;
+        margin-bottom: 10px;
+    }
+
+    .empty-cart p {
+        color: #a0a3bd;
+        margin-bottom: 20px;
+    }
+
+    .continue-shopping {
+        background: #0095f6;
+        color: white;
+        padding: 12px 24px;
+        border-radius: 8px;
+        text-decoration: none;
+        display: inline-block;
+        font-weight: 600;
+    }
+</style>
+
+<div class="cart-container">
+    <h1 class="cart-header">Shopping Cart</h1>
+
+    @if (Model.Count == 0)
+    {
+        <div class="cart-items">
+            <div class="empty-cart">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="9" cy="21" r="1"></circle>
+                    <circle cx="20" cy="21" r="1"></circle>
+                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                </svg>
+                <h2>Your cart is empty</h2>
+                <p>Add some artwork to your cart to get started!</p>
+                <a href="/Home/Index" class="continue-shopping">Continue Shopping</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="cart-items">
+            @foreach (var item in Model)
+            {
+                <div class="cart-item" id="cart-item-@item.CartItemId">
+                    <img src="@item.PostImageUrl" alt="@item.PostTitle" class="cart-item-image">
+                    <div class="cart-item-details">
+                        <div class="cart-item-title">@item.PostTitle</div>
+                        <div class="cart-item-artist">by @item.SellerName</div>
+                        <div class="cart-item-price">₹@item.Price.ToString("F2")</div>
+                        <div class="stock-display" style="font-size: 13px; margin-top: 5px; font-weight: 600;">
+                            @if (item.IsSold || item.StockQuantity <= 0) {
+                                <span style="color: #ff7675;">Sold out</span>
+                            } else {
+                                <span style="color: var(--success);">Available (@item.StockQuantity)</span>
+                            }
+                        </div>
+                        <div class="cart-item-actions">
+                            <div class="quantity-control">
+                                <button class="quantity-btn" onclick="updateQuantity(@item.CartItemId, @(item.Quantity - 1))">-</button>
+                                <span id="quantity-@item.CartItemId">@item.Quantity</span>
+                                <button class="quantity-btn" onclick="updateQuantity(@item.CartItemId, @(item.Quantity + 1))">+</button>
+                            </div>
+                            <button class="remove-btn" onclick="removeFromCart(@item.CartItemId)">Remove</button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="cart-summary">
+            <div class="summary-row">
+                <span>Subtotal</span>
+                <span>₹@ViewBag.TotalAmount.ToString("F2")</span>
+            </div>
+            <div class="summary-row summary-total">
+                <span>Total</span>
+                <span>₹@ViewBag.TotalAmount.ToString("F2")</span>
+            </div>
+            <button class="checkout-btn" onclick="checkout()">Proceed to Checkout</button>
+        </div>
+    }
+</div>
+
+<script>
+    async function updateQuantity(cartItemId, newQuantity) {
+        if (newQuantity < 1) return;
+
+        try {
+            const response = await fetch('/Cart/UpdateQuantity', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ cartItemId, quantity: newQuantity })
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                document.getElementById(`quantity-${cartItemId}`).textContent = newQuantity;
+                location.reload(); // Reload to update total
+            } else {
+                alert(data.message);
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Failed to update quantity');
+        }
+    }
+
+    async function removeFromCart(cartItemId) {
+        if (!confirm('Remove this item from cart?')) return;
+
+        try {
+            const response = await fetch('/Cart/RemoveFromCart', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ cartItemId: cartItemId })
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                document.getElementById(`cart-item-${cartItemId}`).remove();
+                if (typeof updateCartCount === 'function') updateCartCount();
+                
+                // Check if cart is empty now
+                const cartItemsContainer = document.querySelector('.cart-items');
+                if (cartItemsContainer && cartItemsContainer.children.length === 0) {
+                    location.reload();
+                }
+            } else {
+                alert(data.message);
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Failed to remove item');
+        }
+    }
+
+    function checkout() {
+        window.location.href = '/Cart/Checkout';
+    }
+</script>

@@ -1,0 +1,390 @@
+@model List<heart.Controllers.CartItemViewModel>
+@{
+    ViewData["Title"] = "Checkout";
+    Layout = "_Layout";
+    var totalAmount = (decimal)ViewBag.TotalAmount;
+    var isBuyNow = (bool)ViewBag.IsBuyNow;
+    var postId = (int?)ViewBag.PostId;
+    var sellerUpiId = ViewBag.SellerUpiId as string;
+    var sellerQrCode = ViewBag.SellerQrCode as string;
+}
+
+<style>
+    :root {
+        --checkout-glass: rgba(30, 31, 38, 0.7);
+        --checkout-accent: #0095f6;
+    }
+
+    .checkout-container {
+        max-width: 800px;
+        margin: 40px auto;
+        padding: 0 20px;
+        color: white;
+    }
+
+    .checkout-step {
+        background: var(--checkout-glass);
+        backdrop-filter: blur(15px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 20px;
+        padding: 30px;
+        margin-bottom: 30px;
+        transition: transform 0.3s ease;
+    }
+
+    .checkout-step:hover {
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .step-header {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 25px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding-bottom: 15px;
+    }
+
+    .step-number {
+        width: 32px;
+        height: 32px;
+        background: var(--checkout-accent);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 14px;
+    }
+
+    .step-title {
+        font-size: 20px;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    /* Product Section */
+    .product-details {
+        display: flex;
+        gap: 20px;
+    }
+
+    .product-img {
+        width: 120px;
+        height: 120px;
+        border-radius: 12px;
+        object-fit: cover;
+    }
+
+    .product-info h3 {
+        font-size: 18px;
+        margin-bottom: 5px;
+    }
+
+    .quantity-control {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-top: 15px;
+        background: rgba(255, 255, 255, 0.05);
+        padding: 5px 15px;
+        border-radius: 30px;
+        width: fit-content;
+    }
+
+    .qty-btn {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 20px;
+        cursor: pointer;
+        padding: 0 5px;
+        display: flex;
+        align-items: center;
+    }
+
+    .qty-val {
+        font-weight: 700;
+        min-width: 20px;
+        text-align: center;
+    }
+
+    /* Message Section */
+    .message-input {
+        width: 100%;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 15px;
+        color: white;
+        resize: vertical;
+        min-height: 100px;
+    }
+
+    /* Payment Section */
+    .payment-card {
+        background: white;
+        padding: 20px;
+        border-radius: 15px;
+        text-align: center;
+        color: #333;
+    }
+
+    .qr-img {
+        width: 200px;
+        height: 200px;
+        margin-bottom: 15px;
+    }
+
+    .upi-id-box {
+        background: #f0f2f5;
+        padding: 10px;
+        border-radius: 8px;
+        font-family: monospace;
+        font-weight: 700;
+    }
+
+    /* Shipping Section */
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .form-group.full {
+        grid-column: span 2;
+    }
+
+    .input-field {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        padding: 12px 15px;
+        color: white;
+        outline: none;
+    }
+
+    .input-field:focus {
+        border-color: var(--checkout-accent);
+    }
+
+    /* Final Action */
+    .checkout-footer {
+        position: sticky;
+        bottom: 20px;
+        z-index: 100;
+    }
+
+    .buy-now-btn {
+        width: 100%;
+        background: linear-gradient(45deg, #0095f6, #0085e6);
+        color: white;
+        border: none;
+        padding: 20px;
+        border-radius: 15px;
+        font-size: 20px;
+        font-weight: 800;
+        cursor: pointer;
+        box-shadow: 0 10px 30px rgba(0, 149, 246, 0.4);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .buy-now-btn:active {
+        transform: scale(0.98);
+    }
+</style>
+
+<div class="checkout-container">
+    <h1 style="font-weight: 800; margin-bottom: 40px; text-align: center;">Marketplace Checkout</h1>
+
+    <!-- 1. Product Details & Quantity -->
+    <div class="checkout-step">
+        <div class="step-header">
+            <div class="step-number">1</div>
+            <h2 class="step-title">Product details</h2>
+        </div>
+        <div class="product-details" style="flex-direction: column; gap: 20px;">
+            @foreach (var item in Model)
+            {
+                <div style="display: flex; gap: 20px; padding-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                    <img src="@item.PostImageUrl" class="product-img" alt="Product">
+                    <div class="product-info">
+                        <h3>@item.PostTitle</h3>
+                        <p style="color: var(--text-secondary);">Artist: @item.SellerName</p>
+                        <p style="font-size: 22px; font-weight: 800; color: #ffd700;">₹@item.Price.ToString("F2")</p>
+                        <p style="font-size: 14px; color: var(--success); margin-bottom: 10px; font-weight: 600;">Available: @item.StockQuantity units</p>
+                        
+                        @if (isBuyNow)
+                        {
+                            <div class="quantity-control">
+                                <button class="qty-btn" onclick="updateQty(-1)">-</button>
+                                <span class="qty-val" id="qtyDisplay">1</span>
+                                <button class="qty-btn" onclick="updateQty(1)">+</button>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="quantity-control">
+                                <span class="qty-val">Qty: @item.Quantity</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- 2. Direct Message to Seller -->
+    <div class="checkout-step">
+        <div class="step-header">
+            <div class="step-number">2</div>
+            <h2 class="step-title">Message to Seller</h2>
+        </div>
+        <p style="font-size: 14px; color: var(--text-secondary); margin-bottom: 15px;">Ask questions or provide special instructions directly to the artist.</p>
+        <textarea id="sellerMessage" class="message-input" placeholder="Type your message here..."></textarea>
+    </div>
+
+    <!-- 3. Payment Details (QR & UPI) -->
+    <div class="checkout-step">
+        <div class="step-header">
+            <div class="step-number">3</div>
+            <h2 class="step-title">Payment Information</h2>
+        </div>
+        @if (!string.IsNullOrEmpty(sellerUpiId) || !string.IsNullOrEmpty(sellerQrCode))
+        {
+            <div class="payment-card">
+                @if (!string.IsNullOrEmpty(sellerQrCode))
+                {
+                    <img src="@sellerQrCode" class="qr-img" alt="Payment QR">
+                }
+                <p style="font-weight: 600; margin-bottom: 5px;">Scan to pay via UPI</p>
+                @if (!string.IsNullOrEmpty(sellerUpiId))
+                {
+                    <div class="upi-id-box">@sellerUpiId</div>
+                }
+            </div>
+        }
+        else
+        {
+            <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 12px; text-align: center;">
+                <p>Standard HE(ART) Secured Payment</p>
+                <div style="font-size: 12px; opacity: 0.6;">Your saved payment method will be used.</div>
+            </div>
+        }
+    </div>
+
+    <!-- 4. Shipping Details -->
+    <div class="checkout-step">
+        <div class="step-header">
+            <div class="step-number">4</div>
+            <h2 class="step-title">Shipping Details</h2>
+        </div>
+        <div class="form-grid">
+            <div class="form-group full">
+                <label>Full Name</label>
+                <input type="text" id="buyerName" class="input-field" placeholder="Enter your full name">
+            </div>
+            <div class="form-group full">
+                <label>Shipping Address</label>
+                <input type="text" id="shippingAddress" class="input-field" placeholder="House No, Street, Landmark, City, State, Zip">
+            </div>
+            <div class="form-group full">
+                <label>Phone Number</label>
+                <input type="tel" id="phoneNumber" class="input-field" placeholder="+91 00000 00000">
+            </div>
+        </div>
+    </div>
+
+    <!-- Final Buy Button -->
+    <div class="checkout-footer">
+        <button class="buy-now-btn" id="buyBtn" onclick="submitOrder()">
+            <span>Place Your Order</span>
+            <span id="finalPrice">₹@totalAmount.ToString("F2")</span>
+        </button>
+    </div>
+</div>
+
+<script>
+    let currentQty = 1;
+    const basePrice = @(Model.FirstOrDefault()?.Price ?? 0);
+    const maxQty = @(Model.FirstOrDefault()?.StockQuantity ?? 1);
+    const isCart = @((!isBuyNow).ToString().ToLower());
+
+    function updateQty(delta) {
+        if (delta < 0 && currentQty <= 1) return;
+        if (delta > 0 && currentQty >= maxQty) {
+            alert("Maximum available stock reached.");
+            return;
+        }
+        currentQty += delta;
+        document.getElementById('qtyDisplay').innerText = currentQty;
+        updateTotal();
+    }
+
+    function updateTotal() {
+        if (!isCart) {
+            const total = basePrice * currentQty;
+            document.getElementById('finalPrice').innerText = '₹' + total.toFixed(2);
+        }
+    }
+
+    async function submitOrder() {
+        const btn = document.getElementById('buyBtn');
+        const originalContent = btn.innerHTML;
+        
+        // Basic validation
+        const buyerName = document.getElementById('buyerName').value;
+        const address = document.getElementById('shippingAddress').value;
+        const phone = document.getElementById('phoneNumber').value;
+        const message = document.getElementById('sellerMessage').value;
+
+        if (!buyerName || !address || !phone) {
+            alert("Please fill in all shipping details");
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<span>Processing...</span>';
+
+        const payload = {
+            postId: @(postId?.ToString() ?? "null"),
+            buyerName: buyerName,
+            address: address,
+            phoneNumber: phone,
+            messageToSeller: message,
+            quantity: isCart ? null : currentQty
+        };
+
+        try {
+            const response = await fetch('/Cart/ProcessCheckout', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                btn.style.background = '#2ecc71';
+                btn.innerHTML = '<span>Success! Order Placed</span>';
+                setTimeout(() => window.location.href = '/Profile/OrderHistory', 1500);
+            } else {
+                alert(data.message || "Checkout failed");
+                btn.disabled = false;
+                btn.innerHTML = originalContent;
+            }
+        } catch (error) {
+            console.error(error);
+            alert("An error occurred");
+            btn.disabled = false;
+            btn.innerHTML = originalContent;
+        }
+    }
+</script>
